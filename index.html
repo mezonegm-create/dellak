@@ -48,6 +48,8 @@ h2{font-size:15px;margin:0 0 10px;color:var(--mut);font-weight:600}
 .muted{color:var(--mut);font-size:13px;margin:10px 0 0}
 #info{font-size:14px;line-height:1.7}
 #now{font-size:13px;color:var(--mut)}
+.mode{margin-top:12px;padding:8px 12px;border-radius:10px;background:color-mix(in srgb,var(--acc) 14%,transparent);font-size:14px;font-weight:600;text-align:center}
+.mode small{display:block;font-weight:400;color:var(--mut);font-size:12px}
 input[type=range]{padding:0;border:none;background:none;accent-color:var(--acc)}
 svg#bus{width:100%;max-width:380px;display:block;margin:6px auto 0;direction:ltr}
 #bus text{font-family:inherit}
@@ -98,18 +100,14 @@ svg#bus{width:100%;max-width:380px;display:block;margin:6px auto 0;direction:ltr
 
 <section class="card" id="trip">
   <div id="info"></div>
-  <label style="margin-top:10px">حرّك عشان تشوف الشمس في أي لحظة من الرحلة
+  <label style="margin-top:10px">حرّك عشان تشوف الشمس في أي لحظة من الرحلة (من اليمين = القيام، لحد الشمال = الوصول)
     <input id="prog" type="range" min="0" max="100" value="0">
   </label>
   <div id="now"></div>
+  <div class="mode" id="mode"></div>
+  <div style="text-align:center"><button class="link" id="allBtn" type="button" hidden>↺ ارجع لنتيجة الرحلة كلها</button></div>
   <svg id="bus" viewBox="0 0 360 520" role="img" aria-label="رسمة كراسي الميكروباص ومكان الشمس"></svg>
-  <div class="lg">
-    <span><i style="background:#e5533d"></i>شمس كاملة</span>
-    <span><i style="background:#f2b84b"></i>شمس جزئية</span>
-    <span><i style="background:#8ab4d6"></i>ضل</span>
-    <span><i style="background:#9aa0a6"></i>ليل</span>
-    <span>النسبة تحت الرقم = نصيب الكرسي من الشمس طول الرحلة</span>
-  </div>
+  <div class="lg" id="lg"></div>
 </section>
 
 <p class="note">النتيجة تقديرية: الطريق محسوب كأنه خط مستقيم بين المدينتين، وطوله حوالي ١٫٢٥ من المسافة المباشرة. السواق على الشمال والباب على اليمين. تأثير السقف والفاميه والستاير تقريبي.</p>
@@ -165,6 +163,8 @@ function expo(s,sx,sy,alt){
   if(s.last&&sy<-.3&&alt<55)e=Math.max(e,2);               // الزجاج الخلفي
   return e;
 }
+let moment=false;
+const tripCol=(p,day)=>day===0?'#9aa0a6':p>=60?'#e5533d':p>=20?'#f2b84b':'#8ab4d6';
 const col=e=>e<0?'#9aa0a6':e===2?'#e5533d':e===1?'#f2b84b':'#8ab4d6';
 const ORD=['','الأول','التاني','التالت','الرابع','الخامس'];
 const rowName=s=>s.front?'جنب السواق':s.last?'الكنبة الأخيرة':'الصف '+ORD[s.row];
@@ -190,8 +190,8 @@ function clearOut(msg){
   $('trip').hidden=true;
 }
 
-function draw(L,st,pct){
-  const{S,busH}=L,H=TOP+busH+60,cx=180,cy=TOP+busH/2,up=st.sn.alt>0,hl='#f2b84b';
+function draw(L,st,pct,day){
+  const{S,busH}=L,H=TOP+busH+60,cx=180,cy=TOP+busH/2,up=moment&&st.sn.alt>0,hl='#f2b84b';
   const on=c=>up&&c?hl:'var(--bd)';
   let g=`<text x="180" y="${TOP-16}" class="lab">▲ قدّام العربية</text>`;
   g+=`<rect x="105" y="${TOP}" width="150" height="${busH}" rx="34" class="body"/>`;
@@ -199,11 +199,11 @@ function draw(L,st,pct){
   g+=`<path d="M130 ${TOP+busH-12} L230 ${TOP+busH-12}" stroke="${on(st.sy<-.3)}" stroke-width="5" stroke-linecap="round"/>`;
   g+=`<rect x="100" y="${TOP+90}" width="6" height="${busH-130}" rx="3" fill="${on(st.sx<-.25)}"/>`;
   g+=`<rect x="254" y="${TOP+90}" width="6" height="${busH-130}" rx="3" fill="${on(st.sx>.25)}"/>`;
-  g+=`<text x="276" y="${cy}" class="lab" transform="rotate(90 276 ${cy})">الباب</text>`;
+  g+=`<text x="292" y="${cy+4}" class="lab">الباب</text><line x1="264" y1="${cy}" x2="274" y2="${cy}" stroke="var(--mut)" stroke-width="1.5"/>`;
   g+=`<circle cx="134" cy="${TOP+30}" r="8" fill="none" stroke="var(--fg)" stroke-width="2"/>`;
   g+=`<rect x="120" y="${TOP+45}" width="28" height="30" rx="6" fill="var(--bd)"/><text x="134" y="${TOP+64}" class="lab" style="font-size:9px">السواق</text>`;
-  S.forEach((s,i)=>{const e=expo(s,st.sx,st.sy,st.sn.alt);
-    g+=`<rect x="${s.x}" y="${s.y}" width="28" height="30" rx="6" fill="${col(e)}" stroke="#000" stroke-opacity=".25"/><text x="${s.x+14}" y="${s.y+14}" class="num">${N(s.id)}</text><text x="${s.x+14}" y="${s.y+26}" class="pc">${N(pct[i])}٪</text>`});
+  S.forEach((s,i)=>{const f=moment?col(expo(s,st.sx,st.sy,st.sn.alt)):tripCol(pct[i],day);
+    g+=`<rect x="${s.x}" y="${s.y}" width="28" height="30" rx="6" fill="${f}" stroke="#000" stroke-opacity=".25"/><text x="${s.x+14}" y="${s.y+14}" class="num">${N(s.id)}</text><text x="${s.x+14}" y="${s.y+26}" class="pc">${N(pct[i])}٪</text>`});
   if(up){
     const X=cx+st.sx*150,Y=cy-st.sy*(busH/2+30);
     g+=`<line x1="${X}" y1="${Y}" x2="${X+(cx-X)*.45}" y2="${Y+(cy-Y)*.45}" stroke="#e0a000" stroke-width="3" stroke-dasharray="6 4"/>`;
@@ -260,8 +260,15 @@ function update(){
   $('trip').hidden=false;
   $('info').innerHTML=`<b>${A.n} ← ${B.n}</b><br>حوالي ${N(Math.round(km))} كم · ${fmtDur(dur)} · توصل ${fmtT(t0+dur)}`;
   const st=at(A,B,t0,dur,$('prog').value/100);
-  $('now').textContent=`${fmtT(st.ts)}: ${relSun(st)}`;
-  draw(L,st,pct);
+  $('now').textContent=moment?`${fmtT(st.ts)}: ${relSun(st)}`:'';
+  $('allBtn').hidden=!moment;
+  $('mode').innerHTML=moment
+    ?`الألوان دلوقتي = لحظة ${fmtT(st.ts)} بس<small>النسبة تحت كل رقم لسه = الرحلة كلها</small>`
+    :`الألوان دلوقتي = الرحلة كلها<small>حرّك الشريط لو عايز تشوف لحظة معينة</small>`;
+  const L3=moment?[['#e5533d','شمس كاملة'],['#f2b84b','شمس جزئية'],['#8ab4d6','ضل'],['#9aa0a6','ليل']]
+    :[['#e5533d','شمس أغلب الرحلة'],['#f2b84b','شمس جزء من الرحلة'],['#8ab4d6','ضل تقريبًا'],['#9aa0a6','ليل']];
+  $('lg').innerHTML=L3.map(([c,t])=>`<span><i style="background:${c}"></i>${t}</span>`).join('')+'<span>النسبة تحت الرقم = نصيب الكرسي من الشمس طول الرحلة</span>';
+  draw(L,st,pct,day);
 }
 
 /* ---------- تشغيل ---------- */
@@ -278,10 +285,13 @@ if(saved){
 }
 function setNow(){const n=cairoNow();$('date').value=n.d;$('time').value=n.t}
 setNow();
-['from','to','date','time','spd','prog','cFront','cRows','cPer','cLast'].forEach(i=>{$(i).addEventListener('input',update);$(i).addEventListener('change',update)});
-document.querySelectorAll('input[name=lay]').forEach(r=>r.addEventListener('change',update));
-$('swap').onclick=()=>{const a=$('from').value;$('from').value=$('to').value;$('to').value=a;update()};
-$('nowBtn').onclick=()=>{setNow();update()};
+function reset(){moment=false;$('prog').value=0;update()}
+['from','to','date','time','spd','cFront','cRows','cPer','cLast'].forEach(i=>{$(i).addEventListener('input',reset);$(i).addEventListener('change',reset)});
+$('prog').addEventListener('input',()=>{moment=true;update()});
+document.querySelectorAll('input[name=lay]').forEach(r=>r.addEventListener('change',reset));
+$('swap').onclick=()=>{const a=$('from').value;$('from').value=$('to').value;$('to').value=a;reset()};
+$('nowBtn').onclick=()=>{setNow();reset()};
+$('allBtn').onclick=reset;
 update();
 </script>
 </body>
