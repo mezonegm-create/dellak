@@ -31,7 +31,7 @@ button{cursor:pointer}
 .row button{width:auto;white-space:nowrap;font-size:14px}
 .link{background:none;border:none;color:var(--acc);padding:4px 0;font-size:14px;width:auto}
 h2{font-size:15px;margin:0 0 10px;color:var(--mut);font-weight:600}
-.lays{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.lays{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .lay{position:relative;align-items:center;justify-content:center;text-align:center;border:1.5px solid var(--bd);border-radius:12px;padding:8px 4px;color:var(--fg);font-size:13px;cursor:pointer;gap:6px}
 .lay input{position:absolute;opacity:0;pointer-events:none}
 .lay.on{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 12%,transparent)}
@@ -47,7 +47,6 @@ h2{font-size:15px;margin:0 0 10px;color:var(--mut);font-weight:600}
 .segs div:last-child{border-bottom:0}
 .segs span:last-child{white-space:nowrap;font-weight:600}
 .lay.on .mini{color:var(--acc)}
-#customBox{margin-top:10px}
 #answer .big{font-size:21px;font-weight:700;line-height:1.4;margin-bottom:8px}
 .lbl{font-size:13px;color:var(--mut);margin:10px 0 6px}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
@@ -103,13 +102,6 @@ svg#bus{width:100%;max-width:380px;display:block;margin:6px auto 0;direction:ltr
   <div class="lays" id="lays">
     <label class="lay"><input type="radio" name="lay" value="h14" checked><span id="m-h14"></span>هاي إيس ١٤ راكب</label>
     <label class="lay"><input type="radio" name="lay" value="h15"><span id="m-h15"></span>هاي إيس ١٥ راكب</label>
-    <label class="lay"><input type="radio" name="lay" value="custom"><span id="m-custom"></span>شكل تاني</label>
-  </div>
-  <div class="g" id="customBox" hidden>
-    <label>جنب السواق<select id="cFront"><option value="1">كرسي واحد</option><option value="2" selected>كرسيين</option></select></label>
-    <label>عدد الصفوف ورا<select id="cRows"><option>2</option><option selected>3</option><option>4</option><option>5</option></select></label>
-    <label>كراسي كل صف<select id="cPer"><option>2</option><option selected>3</option><option>4</option></select></label>
-    <label>الكنبة الأخيرة<select id="cLast"><option>2</option><option selected>3</option><option>4</option></select></label>
   </div>
 </section>
 
@@ -197,10 +189,9 @@ function mini(c){
 
 /* ---------- الواجهة ---------- */
 const lay=()=>document.querySelector('input[name=lay]:checked').value;
-const customCfg=()=>({front:+$('cFront').value,rows:+$('cRows').value,per:+$('cPer').value,last:+$('cLast').value});
-const cfg=()=>lay()==='custom'?customCfg():PRESETS[lay()];
+const cfg=()=>PRESETS[lay()]||PRESETS.h14;
 
-function save(){try{localStorage.setItem(KEY,JSON.stringify({veh:veh(),line:$('line').value,from:$('from').value,to:$('to').value,spd:$('spd').value,lay:lay(),c:customCfg()}))}catch(e){}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify({veh:veh(),line:$('line').value,from:$('from').value,to:$('to').value,spd:$('spd').value,lay:lay()}))}catch(e){}}
 function load(){try{return JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){return null}}
 
 function clearOut(msg){
@@ -266,8 +257,6 @@ function update(){
   ['lineWrap','tdurWrap','segs'].forEach(i=>$(i).hidden=!tr);
   save();
   if(tr)return updateTrain();
-  $('customBox').hidden=lay()!=='custom';
-  $('m-custom').innerHTML=mini(customCfg());
   const A=find($('from').value),B=find($('to').value);
   if(!A||!B)return clearOut('اختار رايح منين ورايح فين.');
   if(A===B)return clearOut('مدينة القيام والوصول واحدة — غيّر واحدة منهم.');
@@ -384,14 +373,13 @@ if(saved){
   if(saved.line&&[...$('line').options].some(o=>o.value===saved.line))$('line').value=saved.line;
   const v=document.querySelector(`input[name=veh][value="${saved.veh}"]`);if(v)v.checked=true;
   const r=document.querySelector(`input[name=lay][value="${saved.lay}"]`);if(r)r.checked=true;
-  if(saved.c)['Front','Rows','Per','Last'].forEach(k=>{const v=saved.c[k.toLowerCase()];if(v)$('c'+k).value=String(v)});
 }
 function setNow(){const n=cairoNow();$('date').value=n.d;$('time').value=n.t}
 setNow();
 function setDur(){const i=+$('line').value.split('-')[0];$('tdur').value=LINES[i].mins}
 setDur();
 function reset(){moment=false;$('prog').value=0;update()}
-['from','to','date','time','spd','tdur','cFront','cRows','cPer','cLast'].forEach(i=>{$(i).addEventListener('input',reset);$(i).addEventListener('change',reset)});
+['from','to','date','time','spd','tdur'].forEach(i=>{$(i).addEventListener('input',reset);$(i).addEventListener('change',reset)});
 $('prog').addEventListener('input',()=>{moment=true;update()});
 document.querySelectorAll('input[name=lay],input[name=veh]').forEach(r=>r.addEventListener('change',reset));
 $('line').addEventListener('change',()=>{setDur();reset()});
