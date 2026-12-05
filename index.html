@@ -142,7 +142,7 @@ h=fr>=.999?brg(A.la,A.lo,B.la,B.lo):brg(la,lo,B.la,B.lo),sn=sun(ts,la,lo),r=(sn.
 
 /* ---------- أشكال الكراسي ---------- */
 const PRESETS={h14:{front:2,rows:4,per:3,last:3},h15:{front:2,rows:4,per:3,last:4}};
-const COLS={2:[120,214],3:[120,152,214],4:[120,152,183,214]},TOP=60;
+const COLS={2:[120,214],3:[120,167,214],4:[120,152,183,214]},TOP=60;
 function buildSeats(c){
   const S=[];let id=1;
   if(c.front===2)S.push({id:id++,x:167,y:TOP+45,row:0,front:true,win:null});
