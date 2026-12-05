@@ -36,6 +36,16 @@ h2{font-size:15px;margin:0 0 10px;color:var(--mut);font-weight:600}
 .lay input{position:absolute;opacity:0;pointer-events:none}
 .lay.on{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 12%,transparent)}
 .mini{width:30px;height:auto;color:var(--mut)}
+.veh{grid-template-columns:1fr 1fr;margin-bottom:12px}
+.veh .lay{font-size:16px;font-weight:600;padding:12px 4px}
+.sides{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.side{border:1.5px solid var(--bd);border-radius:12px;padding:8px;text-align:center}
+.side b{display:block;font-size:22px}
+.side.best{border-color:var(--ok);color:var(--ok)}
+.segs{margin-top:12px;font-size:14px}
+.segs div{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--bd)}
+.segs div:last-child{border-bottom:0}
+.segs span:last-child{white-space:nowrap;font-weight:600}
 .lay.on .mini{color:var(--acc)}
 #customBox{margin-top:10px}
 #answer .big{font-size:21px;font-weight:700;line-height:1.4;margin-bottom:8px}
@@ -66,22 +76,29 @@ svg#bus{width:100%;max-width:380px;display:block;margin:6px auto 0;direction:ltr
 <body>
 <header>
   <h1>🌤️ ضِلّك</h1>
-  <p>اعرف أنهي كرسي في الميكروباص أقل شمس قبل ما تركب</p>
+  <p>اعرف تقعد فين في الميكروباص أو القطر عشان تبعد عن الشمس</p>
 </header>
+
+<div class="lays veh" id="veh">
+  <label class="lay"><input type="radio" name="veh" value="bus" checked>🚐 ميكروباص</label>
+  <label class="lay"><input type="radio" name="veh" value="train">🚆 قطر</label>
+</div>
 
 <section class="card">
   <div class="g">
-    <label>رايح منين<select id="from"></select></label>
-    <label>رايح فين<select id="to"></select></label>
+    <label id="fromWrap">رايح منين<select id="from"></select></label>
+    <label id="toWrap">رايح فين<select id="to"></select></label>
+    <label class="full" id="lineWrap" hidden>خط القطر<select id="line"></select></label>
     <div class="full"><button class="link" id="swap" type="button">⇅ اعكس الاتجاه</button></div>
     <label>اليوم<input id="date" type="date"></label>
     <label>ميعاد القيام<input id="time" type="time"></label>
     <div class="full" style="margin-top:-6px"><button class="link" id="nowBtn" type="button">↺ رجّع اليوم والميعاد لدلوقتي</button></div>
-    <label class="full">متوسط السرعة (كم/ساعة)<input id="spd" type="number" inputmode="numeric" value="80" min="20" max="140"></label>
+    <label class="full" id="tdurWrap" hidden>مدة الرحلة بالدقايق (من التذكرة أو الجدول)<input id="tdur" type="number" inputmode="numeric" min="20" max="600"></label>
+    <label class="full" id="spdWrap">متوسط السرعة (كم/ساعة)<input id="spd" type="number" inputmode="numeric" value="80" min="20" max="140"></label>
   </div>
 </section>
 
-<section class="card">
+<section class="card" id="layCard">
   <h2>شكل الميكروباص</h2>
   <div class="lays" id="lays">
     <label class="lay"><input type="radio" name="lay" value="h14" checked><span id="m-h14"></span>هاي إيس ١٤ راكب</label>
@@ -108,6 +125,7 @@ svg#bus{width:100%;max-width:380px;display:block;margin:6px auto 0;direction:ltr
   <div style="text-align:center"><button class="link" id="allBtn" type="button" hidden>↺ ارجع لنتيجة الرحلة كلها</button></div>
   <svg id="bus" viewBox="0 0 360 520" role="img" aria-label="رسمة كراسي الميكروباص ومكان الشمس"></svg>
   <div class="lg" id="lg"></div>
+  <div class="segs" id="segs" hidden></div>
 </section>
 
 <p class="note">النتيجة تقديرية: الطريق محسوب كأنه خط مستقيم بين المدينتين، وطوله حوالي ١٫٢٥ من المسافة المباشرة. السواق على الشمال والباب على اليمين. تأثير السقف والفاميه والستاير تقريبي.</p>
@@ -128,7 +146,7 @@ function off(ts){const p=parts(ts);return Date.UTC(p.year,p.month-1,p.day,p.hour
 function toUTC(d,t){const[y,m,dd]=d.split('-').map(Number),[h,mi]=t.split(':').map(Number);const g=Date.UTC(y,m-1,dd,h,mi);return g-off(g-off(g))}
 function cairoNow(){const p=parts(Date.now()),z=v=>String(v).padStart(2,'0');return{d:`${p.year}-${z(p.month)}-${z(p.day)}`,t:`${z(p.hour%24)}:${z(p.minute)}`}}
 const fmtT=ts=>new Date(ts).toLocaleString('ar-EG',{timeZone:TZ,weekday:'long',hour:'numeric',minute:'2-digit'});
-function fmtDur(ms){const t=Math.round(ms/6e4),h=Math.floor(t/60),m=t%60;return[h?N(h)+' ساعة':'',m?N(m)+' دقيقة':''].filter(Boolean).join(' و')||'أقل من دقيقة'}
+function fmtDur(ms){const t=Math.round(ms/6e4),h=Math.floor(t/60),m=t%60;const hs=h===1?'ساعة':h===2?'ساعتين':h>2&&h<11?N(h)+' ساعات':h?N(h)+' ساعة':'';return[hs,m?N(m)+' دقيقة':''].filter(Boolean).join(' و')||'أقل من دقيقة'}
 
 /* ---------- مكان الشمس والاتجاه ---------- */
 function sun(ts,la,lo){const n=ts/864e5+2440587.5-2451545,L=(280.46+.9856474*n)%360,g=(357.528+.9856003*n)*R,
@@ -182,7 +200,7 @@ const lay=()=>document.querySelector('input[name=lay]:checked').value;
 const customCfg=()=>({front:+$('cFront').value,rows:+$('cRows').value,per:+$('cPer').value,last:+$('cLast').value});
 const cfg=()=>lay()==='custom'?customCfg():PRESETS[lay()];
 
-function save(){try{localStorage.setItem(KEY,JSON.stringify({from:$('from').value,to:$('to').value,spd:$('spd').value,lay:lay(),c:customCfg()}))}catch(e){}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify({veh:veh(),line:$('line').value,from:$('from').value,to:$('to').value,spd:$('spd').value,lay:lay(),c:customCfg()}))}catch(e){}}
 function load(){try{return JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){return null}}
 
 function clearOut(msg){
@@ -243,9 +261,13 @@ function renderAnswer(S,pct,dayShare){
 
 function update(){
   document.querySelectorAll('.lay').forEach(l=>l.classList.toggle('on',l.querySelector('input').checked));
+  const tr=veh()==='train';
+  ['fromWrap','toWrap','spdWrap','layCard'].forEach(i=>$(i).hidden=tr);
+  ['lineWrap','tdurWrap','segs'].forEach(i=>$(i).hidden=!tr);
+  save();
+  if(tr)return updateTrain();
   $('customBox').hidden=lay()!=='custom';
   $('m-custom').innerHTML=mini(customCfg());
-  save();
   const A=find($('from').value),B=find($('to').value);
   if(!A||!B)return clearOut('اختار رايح منين ورايح فين.');
   if(A===B)return clearOut('مدينة القيام والوصول واحدة — غيّر واحدة منهم.');
@@ -271,25 +293,96 @@ function update(){
   draw(L,st,pct,day);
 }
 
+/* ---------- القطر ---------- */
+// المحطات على الطريق، بالترتيب. الأماكن تقريبية (حوالي كيلو أو اتنين).
+const LINES=[
+ {n:'الزقازيق ↔ القاهرة (عن طريق بنها)',mins:105,st:[['الزقازيق',30.587,31.502],['منيا القمح',30.512,31.348],['شبلنجة',30.493,31.252],['بنها',30.466,31.184],['طوخ',30.353,31.200],['قها',30.283,31.205],['قليوب',30.178,31.207],['شبرا الخيمة',30.125,31.245],['القاهرة (رمسيس)',30.062,31.247]]},
+ {n:'الزقازيق ↔ الإسكندرية (عن طريق طنطا ودمنهور)',mins:210,st:[['الزقازيق',30.587,31.502],['تفهنا الأشراف',30.655,31.318],['ميت غمر',30.716,31.259],['زفتى',30.714,31.244],['السنطة',30.746,31.130],['طنطا',30.789,31.002],['كفر الزيات',30.826,30.814],['إيتاي البارود',30.887,30.666],['دمنهور',31.035,30.470],['أبو حمص',31.094,30.315],['كفر الدوار',31.134,30.129],['سيدي جابر',31.218,29.942],['الإسكندرية (محطة مصر)',31.193,29.906]]}
+];
+const veh=()=>document.querySelector('input[name=veh]:checked').value;
+function lineSel(){const[i,d]=$('line').value.split('-');const L=LINES[+i];let st=L.st.map(a=>({n:a[0],la:a[1],lo:a[2]}));if(d==='r')st=st.reverse();
+  const cum=[0];for(let k=1;k<st.length;k++)cum.push(cum[k-1]+dist(st[k-1].la,st[k-1].lo,st[k].la,st[k].lo));return{L,st,cum,tot:cum[cum.length-1]}}
+function trainAt(P,t0,dur,f){const d=P.tot*f;let k=0;while(k<P.st.length-2&&P.cum[k+1]<d)k++;
+  const a=P.st[k],b=P.st[k+1],t=Math.min(1,Math.max(0,(d-P.cum[k])/(P.cum[k+1]-P.cum[k]))),la=a.la+(b.la-a.la)*t,lo=a.lo+(b.lo-a.lo)*t,
+  h=brg(a.la,a.lo,b.la,b.lo),ts=t0+dur*f,sn=sun(ts,la,lo),r=(sn.az-h)*R;return{ts,sn,sx:Math.sin(r),sy:Math.cos(r),k}}
+// شمس على شبابيك ناحية معينة: 2 كاملة، 1 جزئية، 0 ضل، -1 ليل
+function sideE(sx,alt,side){if(alt<=0)return-1;const v=side==='R'?sx:-sx;return v>.25?(alt<60?2:1):0}
+function sunWord(q){if(q.sn.alt<=0)return'غايبة 🌙';if(Math.abs(q.sx)<=.25)return q.sy>0?'قدّام القطر':'ورا القطر';return q.sx>0?'☀️ يمين':'☀️ شمال'}
+
+function drawTrain(pL,pR,day,st){
+  const H=520,T=60,cx=180,cy=260,up=moment&&st.sn.alt>0;
+  const cL=moment?col(sideE(st.sx,st.sn.alt,'L')):tripCol(pL,day),cR=moment?col(sideE(st.sx,st.sn.alt,'R')):tripCol(pR,day);
+  let g=`<text x="180" y="${T-16}" class="lab">▲ اتجاه القطر</text><rect x="115" y="${T}" width="130" height="400" rx="18" class="body"/>`;
+  g+=`<rect x="110" y="${T+30}" width="7" height="340" rx="3" fill="${cL}"/><rect x="243" y="${T+30}" width="7" height="340" rx="3" fill="${cR}"/>`;
+  for(let r=0;r<8;r++){const y=T+30+r*43;
+    g+=`<rect x="124" y="${y}" width="22" height="28" rx="5" fill="${cL}" stroke="#000" stroke-opacity=".2"/><rect x="150" y="${y}" width="22" height="28" rx="5" fill="${cL}" opacity=".55"/>`;
+    g+=`<rect x="188" y="${y}" width="22" height="28" rx="5" fill="${cR}" opacity=".55"/><rect x="214" y="${y}" width="22" height="28" rx="5" fill="${cR}" stroke="#000" stroke-opacity=".2"/>`}
+  g+=`<text x="${cx-100}" y="${cy}" class="lab" style="font-size:13px">الشمال</text><text x="${cx+100}" y="${cy}" class="lab" style="font-size:13px">اليمين</text>`;
+  if(up){const X=cx+st.sx*150,Y=cy-st.sy*230;
+    g+=`<line x1="${X}" y1="${Y}" x2="${X+(cx-X)*.45}" y2="${Y+(cy-Y)*.45}" stroke="#e0a000" stroke-width="3" stroke-dasharray="6 4"/>`;
+    for(let k=0;k<8;k++){const a=k*Math.PI/4;g+=`<line x1="${X+Math.cos(a)*18}" y1="${Y+Math.sin(a)*18}" x2="${X+Math.cos(a)*24}" y2="${Y+Math.sin(a)*24}" stroke="#e0a000" stroke-width="2.5" stroke-linecap="round"/>`}
+    g+=`<circle cx="${X}" cy="${Y}" r="14" fill="#ffc933" stroke="#e0a000" stroke-width="2"/>`}
+  $('bus').setAttribute('viewBox',`0 0 360 ${H}`);$('bus').innerHTML=g;
+}
+
+function updateTrain(){
+  if(!$('date').value||!$('time').value)return clearOut('حدد اليوم وميعاد القيام.');
+  const P=lineSel(),mins=Math.min(600,Math.max(20,+$('tdur').value||P.L.mins)),dur=mins*6e4,t0=toUTC($('date').value,$('time').value);
+  const STEPS=120;let tl=0,trr=0,day=0;
+  for(let i=0;i<=STEPS;i++){const q=trainAt(P,t0,dur,i/STEPS);if(q.sn.alt>0)day++;
+    const a=sideE(q.sx,q.sn.alt,'L'),b=sideE(q.sx,q.sn.alt,'R');tl+=a===2?1:a===1?.5:0;trr+=b===2?1:b===1?.5:0}
+  const pL=Math.round(tl/(STEPS+1)*100),pR=Math.round(trr/(STEPS+1)*100),dayShare=Math.round(day/(STEPS+1)*100);
+  let head,tip='';
+  if(dayShare===0)head='🌙 الرحلة كلها والشمس غايبة — اقعد في أي ناحية';
+  else if(Math.abs(pL-pR)<10)head=pL+pR<20?'😎 الشمس مش هتدخل الشبابيك كتير — اقعد في أي ناحية':'الناحيتين هياخدوا شمس قريبة من بعض';
+  else{const best=pL<pR?'الشمال':'اليمين',other=pL<pR?'اليمين':'الشمال';
+    head=`🌤️ اقعد على ناحية ${best} من القطر`;
+    tip=`<p class="muted">يعني لو إنت باصص لقدام في اتجاه القطر، اقعد على إيدك ${best}. ولو كرسيك ضهره لاتجاه القطر، اقعد على إيدك ${other}.</p>`}
+  let h=`<div class="big">${head}</div>`;
+  if(dayShare>0)h+=`<div class="sides"><div class="side${pL<pR-9?' best':''}">ناحية الشمال<b>${N(pL)}٪</b>شمس</div><div class="side${pR<pL-9?' best':''}">ناحية اليمين<b>${N(pR)}٪</b>شمس</div></div>`;
+  h+=tip+`<p class="muted">الشمس طالعة في ${N(dayShare)}٪ من وقت الرحلة. النسبة دي للكرسي اللي جنب الشباك، واللي جنب الممر بياخد أقل.</p>`;
+  $('answer').innerHTML=h;
+  $('trip').hidden=false;
+  const A=P.st[0],B=P.st[P.st.length-1];
+  $('info').innerHTML=`<b>${A.n} ← ${B.n}</b><br>${N(P.st.length-2)} محطة في النص · ${fmtDur(dur)} · توصل ${fmtT(t0+dur)}`;
+  const st=trainAt(P,t0,dur,$('prog').value/100);
+  $('now').textContent=moment?`${fmtT(st.ts)} قرب ${P.st[st.k].n}: الشمس ${sunWord(st)}`:'';
+  $('allBtn').hidden=!moment;
+  $('mode').innerHTML=moment?`الألوان دلوقتي = لحظة ${fmtT(st.ts)} بس<small>النسب فوق لسه = الرحلة كلها</small>`:`الألوان دلوقتي = الرحلة كلها<small>حرّك الشريط لو عايز تشوف لحظة معينة</small>`;
+  const L3=moment?[['#e5533d','شمس كاملة'],['#f2b84b','شمس جزئية'],['#8ab4d6','ضل'],['#9aa0a6','ليل']]:[['#e5533d','شمس أغلب الرحلة'],['#f2b84b','شمس جزء من الرحلة'],['#8ab4d6','ضل تقريبًا'],['#9aa0a6','ليل']];
+  $('lg').innerHTML=L3.map(([c,t])=>`<span><i style="background:${c}"></i>${t}</span>`).join('')+'<span>الكراسي الباهتة = جنب الممر</span>';
+  let sg='<div><b>الشمس بين كل محطتين</b><span></span></div>';
+  for(let k=0;k<P.st.length-1;k++){const fm=(P.cum[k]+P.cum[k+1])/2/P.tot,q=trainAt(P,t0,dur,fm),tk=t0+dur*P.cum[k]/P.tot;
+    sg+=`<div><span>${new Date(tk).toLocaleTimeString('ar-EG',{timeZone:TZ,hour:'numeric',minute:'2-digit'})} · ${P.st[k].n} ← ${P.st[k+1].n}</span><span>${sunWord(q)}</span></div>`}
+  $('segs').innerHTML=sg+'<p class="muted">المواعيد تقديرية: محسوبة على سرعة ثابتة من غير وقفات المحطات.</p>';
+  drawTrain(pL,pR,day,st);
+}
+
 /* ---------- تشغيل ---------- */
 const opts=C.map(c=>`<option>${c.n}</option>`).join('');
 $('from').innerHTML=opts;$('to').innerHTML=opts;
+$('line').innerHTML=LINES.map((L,i)=>{const a=L.st[0][0],b=L.st[L.st.length-1][0].split(' (')[0];return`<option value="${i}-f">${a} ← ${b}</option><option value="${i}-r">${b} ← ${a}</option>`}).join('');
 $('m-h14').innerHTML=mini(PRESETS.h14);$('m-h15').innerHTML=mini(PRESETS.h15);
 const saved=load();
 $('from').value=saved&&find(saved.from)?saved.from:'القاهرة';
 $('to').value=saved&&find(saved.to)?saved.to:'الإسكندرية';
 if(saved){
   if(saved.spd)$('spd').value=saved.spd;
+  if(saved.line&&[...$('line').options].some(o=>o.value===saved.line))$('line').value=saved.line;
+  const v=document.querySelector(`input[name=veh][value="${saved.veh}"]`);if(v)v.checked=true;
   const r=document.querySelector(`input[name=lay][value="${saved.lay}"]`);if(r)r.checked=true;
   if(saved.c)['Front','Rows','Per','Last'].forEach(k=>{const v=saved.c[k.toLowerCase()];if(v)$('c'+k).value=String(v)});
 }
 function setNow(){const n=cairoNow();$('date').value=n.d;$('time').value=n.t}
 setNow();
+function setDur(){const i=+$('line').value.split('-')[0];$('tdur').value=LINES[i].mins}
+setDur();
 function reset(){moment=false;$('prog').value=0;update()}
-['from','to','date','time','spd','cFront','cRows','cPer','cLast'].forEach(i=>{$(i).addEventListener('input',reset);$(i).addEventListener('change',reset)});
+['from','to','date','time','spd','tdur','cFront','cRows','cPer','cLast'].forEach(i=>{$(i).addEventListener('input',reset);$(i).addEventListener('change',reset)});
 $('prog').addEventListener('input',()=>{moment=true;update()});
-document.querySelectorAll('input[name=lay]').forEach(r=>r.addEventListener('change',reset));
-$('swap').onclick=()=>{const a=$('from').value;$('from').value=$('to').value;$('to').value=a;reset()};
+document.querySelectorAll('input[name=lay],input[name=veh]').forEach(r=>r.addEventListener('change',reset));
+$('line').addEventListener('change',()=>{setDur();reset()});
+$('swap').onclick=()=>{if(veh()==='train'){const[i,d]=$('line').value.split('-');$('line').value=i+'-'+(d==='f'?'r':'f');return reset()}const a=$('from').value;$('from').value=$('to').value;$('to').value=a;reset()};
 $('nowBtn').onclick=()=>{setNow();reset()};
 $('allBtn').onclick=reset;
 update();
