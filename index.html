@@ -10,7 +10,9 @@
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌤️</text></svg>">
 <style>
 :root{--bg:#f6f2ea;--fg:#1f2328;--card:#fff;--bd:#ddd5c8;--mut:#62666b;--acc:#d9822b;--ok:#2e7d5b;--bad:#c0392b;color-scheme:light}
-@media (prefers-color-scheme:dark){:root{--bg:#16181b;--fg:#ececec;--card:#22252a;--bd:#3a3e45;--mut:#a5abb3;--acc:#f0a04b;--ok:#5cc49a;--bad:#ef7a6a;color-scheme:dark}}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#16181b;--fg:#ececec;--card:#22252a;--bd:#3a3e45;--mut:#a5abb3;--acc:#f0a04b;--ok:#5cc49a;--bad:#ef7a6a;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#16181b;--fg:#ececec;--card:#22252a;--bd:#3a3e45;--mut:#a5abb3;--acc:#f0a04b;--ok:#5cc49a;--bad:#ef7a6a;color-scheme:dark}
+:root[data-theme=light]{--bg:#f6f2ea;--fg:#1f2328;--card:#fff;--bd:#ddd5c8;--mut:#62666b;--acc:#d9822b;--ok:#2e7d5b;--bad:#c0392b;color-scheme:light}
 *{box-sizing:border-box}
 html,body{margin:0}
 body{background:var(--bg);color:var(--fg);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Tahoma,"Noto Sans Arabic",sans-serif;padding:calc(12px + env(safe-area-inset-top)) 14px calc(24px + env(safe-area-inset-bottom));max-width:640px;margin:auto}
