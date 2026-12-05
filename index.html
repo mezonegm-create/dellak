@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Microbus Sun Check</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#eceff2;--fg:#222;--card:#fff;--bd:#c9ced4;--mut:#444;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media not all{:root:not([data-theme="light"]){--bg:#3b3e43;--fg:#eee;--card:#26282c;--bd:#3a3d43;--mut:#aaa;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#3b3e43;--fg:#eee;--card:#26282c;--bd:#3a3d43;--mut:#aaa;color-scheme:dark}
+html,body{margin:0}body{background:var(--bg);color:var(--fg);font:15px system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding:14px;max-width:720px;margin:auto}
+h1{font-size:20px;margin:4px 0 12px}
+.g{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+label{display:flex;flex-direction:column;font-size:12px;color:var(--mut);gap:3px}
+input,select,button{font:inherit;padding:8px;border:1px solid var(--bd);border-radius:8px;background:var(--card);color:var(--fg);min-width:0}
+button{cursor:pointer}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:10px;margin-top:12px}
+#info{font-size:13px;line-height:1.5}
+.lg{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;margin-top:6px}
+.lg i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-2px;margin-right:4px}
+svg{width:100%;max-width:420px;display:block;margin:auto}
+svg text{fill:#111;font:600 11px system-ui,sans-serif;text-anchor:middle}
+#best{font-size:14px;margin-top:6px}
+.note{font-size:12px;color:var(--mut);margin-top:8px}
+</style></head><body>
+<h1>☀️ Microbus Sun Check</h1>
+<div class="g">
+<label>From<select id="from"></select></label>
+<label>To<select id="to"></select></label>
+<label>Date<input id="date" type="date"></label>
+<label>Departure time (Egypt)<input id="time" type="time" value="09:00"></label>
+<label>Average speed (km/h)<input id="spd" type="number" value="80" min="20" max="140"></label>
+<label>&nbsp;<button id="swap">⇄ Swap From / To</button></label>
+</div>
+
+<div class="card">
+<label>Trip progress: <b id="pl"></b><input id="prog" type="range" min="0" max="100" value="0"></label>
+<div id="info"></div>
+<svg id="bus" viewBox="0 0 360 520"></svg>
+<div class="lg"><span><i style="background:#e5533d"></i>Full sun</span><span><i style="background:#f2b84b"></i>Partial</span><span><i style="background:#8ab4d6"></i>Shade</span><span><i style="background:#9aa0a6"></i>Night</span><span>Small % = share of whole trip in sun</span></div>
+<div id="best"></div>
+</div>
+<div class="note">Estimate only: straight-line route, road distance ≈ 1.25× straight line, bus front is at the top, driver on the left. Layout: 2 front passengers + 4 rows of 3 seats (window, inner, window across the aisle) = 14. Roof, tint, curtains and visors are approximated.</div>
+
+<script>
+const C=`Cairo,30.04,31.24;Giza,30.01,31.21;6th of October,29.97,30.93;New Cairo,30.03,31.47;10th of Ramadan,30.29,31.75;Obour,30.23,31.48;Shubra El Kheima,30.13,31.25;Qalyub,30.18,31.21;Alexandria,31.20,29.92;Borg El Arab,30.85,29.58;El Alamein,30.83,28.95;Marsa Matruh,31.35,27.24;Sidi Barrani,31.61,25.92;Salloum,31.57,25.15;Siwa,29.20,25.52;Wadi El Natrun,30.40,30.31;Damanhur,31.03,30.47;Kafr El Dawwar,31.13,30.13;Abu Qir,31.32,30.06;Idku,31.31,30.30;Rashid,31.40,30.42;Desouk,31.13,30.65;Kafr El Sheikh,31.11,30.94;Tanta,30.79,31.00;Mahalla El Kubra,30.97,31.17;Shibin El Kom,30.56,31.01;Benha,30.47,31.18;Mit Ghamr,30.72,31.26;Mansoura,31.04,31.38;Belqas,31.23,31.37;Zagazig,30.59,31.50;Belbis,30.42,31.56;Faqous,30.73,31.80;Damietta,31.42,31.82;Ras El Bar,31.52,31.83;Port Said,31.27,32.30;Ismailia,30.59,32.27;Suez,29.97,32.55;Ain Sokhna,29.60,32.32;Ras Sedr,29.59,32.71;El Arish,31.13,33.80;Sheikh Zuweid,31.21,34.11;Rafah,31.30,34.24;Beni Suef,29.07,31.10;Fayoum,29.31,30.84;Minya,28.11,30.75;Samalut,28.31,30.71;Mallawi,27.73,30.84;Dairut,27.56,30.81;Manfalut,27.31,30.97;Asyut,27.18,31.18;Abu Tig,27.04,31.32;Tahta,26.77,31.50;Sohag,26.56,31.70;Girga,26.34,31.89;Nag Hammadi,26.05,32.24;Qena,26.16,32.72;Luxor,25.69,32.64;Esna,25.29,32.55;Edfu,24.98,32.87;Kom Ombo,24.47,32.93;Aswan,24.09,32.90;Abu Simbel,22.34,31.63;Hurghada,27.26,33.81;Safaga,26.74,33.94;El Quseir,26.10,34.28;Marsa Alam,25.07,34.90;Sharm El Sheikh,27.91,34.33;El Tor,28.24,33.62;St. Catherine,28.56,33.95;Dahab,28.50,34.51;Nuweiba,29.03,34.66;Taba,29.49,34.90;Kharga,25.45,30.55;Dakhla (Mut),25.50,29.00;Farafra,27.06,27.97;Bahariya (Bawiti),28.35,28.87`
+.split(';').map(s=>{const a=s.split(',');return{n:a[0],la:+a[1],lo:+a[2]}}).sort((a,b)=>a.n.localeCompare(b.n));
+const $=id=>document.getElementById(id),R=Math.PI/180;
+const opts=C.map(c=>`<option value="${c.n}">${c.n}</option>`).join('');$('from').innerHTML=opts;$('to').innerHTML=opts;$('from').value='Cairo';$('to').value='Alexandria';
+const find=v=>C.find(c=>c.n.toLowerCase()===v.trim().toLowerCase());
+const f=new Intl.DateTimeFormat('en-US',{timeZone:'Africa/Cairo',hourCycle:'h23',year:'numeric',month:'numeric',day:'numeric',hour:'numeric',minute:'numeric',second:'numeric'});
+function off(ts){const p={};f.formatToParts(ts).forEach(x=>p[x.type]=+x.value);return Date.UTC(p.year,p.month-1,p.day,p.hour,p.minute,p.second)-Math.floor(ts/1000)*1000}
+function toUTC(d,t){const[y,m,dd]=d.split('-').map(Number),[h,mi]=t.split(':').map(Number);const g=Date.UTC(y,m-1,dd,h,mi);let u=g-off(g);return g-off(u)}
+function sun(ts,la,lo){const n=ts/864e5+2440587.5-2451545,L=(280.46+.9856474*n)%360,g=(357.528+.9856003*n)*R,
+lam=(L+1.915*Math.sin(g)+.02*Math.sin(2*g))*R,eps=(23.439-4e-7*n)*R,ra=Math.atan2(Math.cos(eps)*Math.sin(lam),Math.cos(lam)),dec=Math.asin(Math.sin(eps)*Math.sin(lam)),
+H=((280.46061837+360.98564736629*n+lo)*R-ra),p=la*R,alt=Math.asin(Math.sin(p)*Math.sin(dec)+Math.cos(p)*Math.cos(dec)*Math.cos(H)),
+az=Math.atan2(Math.sin(H),Math.cos(H)*Math.sin(p)-Math.tan(dec)*Math.cos(p))/R+180;return{az:(az%360+360)%360,alt:alt/R}}
+function brg(a,b,c,d){const y=Math.sin((d-b)*R)*Math.cos(c*R),x=Math.cos(a*R)*Math.sin(c*R)-Math.sin(a*R)*Math.cos(c*R)*Math.cos((d-b)*R);return(Math.atan2(y,x)/R+360)%360}
+function dist(a,b,c,d){const x=Math.sin((c-a)*R/2)**2+Math.cos(a*R)*Math.cos(c*R)*Math.sin((d-b)*R/2)**2;return 12742*Math.asin(Math.sqrt(x))}
+
+// seats: id, x, y, type
+const S=[{id:1,x:167,y:105,t:'F'},{id:2,x:214,y:105,t:'FR'}];
+[175,230,285,340].forEach((y,r)=>{const b=3+r*3;S.push({id:b,x:120,y,t:'L',last:r==3},{id:b+1,x:152,y,t:'I',last:r==3},{id:b+2,x:214,y,t:'R',last:r==3})});
+function expo(s,sx,sy,alt){if(alt<=0)return-1;let e=0;
+if(s.t=='F'||s.t=='FR'){if(sy>.3)e=alt<55?2:1}
+if(s.t=='L'||s.t=='R'||s.t=='FR'){const k=s.t=='L'?-1:1;if(sx*k>.25)e=Math.max(e,alt<65?2:1)}
+if((s.t=='I'||s.t=='F')&&Math.abs(sx)>.4&&alt<35)e=Math.max(e,1);
+if(s.last&&sy<-.3&&alt<55)e=2;return e}
+function state(A,B,t0,dur,fr){const la=A.la+(B.la-A.la)*fr,lo=A.lo+(B.lo-A.lo)*fr,ts=t0+dur*fr,
+h=fr>=.999?brg(A.la,A.lo,B.la,B.lo):brg(la,lo,B.la,B.lo),sn=sun(ts,la,lo),rel=(sn.az-h)*R;
+return{ts,h,sn,sx:Math.sin(rel),sy:Math.cos(rel)}}
+const col=e=>e<0?'#9aa0a6':e==2?'#e5533d':e==1?'#f2b84b':'#8ab4d6';
+const fmt=ts=>new Date(ts).toLocaleString('en-GB',{timeZone:'Africa/Cairo',weekday:'short',hour:'2-digit',minute:'2-digit'});
+
+function update(){
+const A=find($('from').value),B=find($('to').value);
+if(!A||!B){$('info').textContent='Pick From and To cities from the list.';return}
+if(A===B){$('info').textContent='From and To are the same city.';return}
+if(!$('date').value||!$('time').value)return;
+const t0=toUTC($('date').value,$('time').value),km=dist(A.la,A.lo,B.la,B.lo)*1.25,dur=km/Math.max(20,+$('spd').value||80)*36e5,
+fr=$('prog').value/100,st=state(A,B,t0,dur,fr);
+$('pl').textContent=Math.round(fr*100)+'% – '+fmt(st.ts);
+// trip summary
+const N=48,tot=Array(S.length).fill(0);let day=0;
+for(let i=0;i<=N;i++){const q=state(A,B,t0,dur,i/N);if(q.sn.alt>0)day++;S.forEach((s,j)=>{const e=expo(s,q.sx,q.sy,q.sn.alt);tot[j]+=e==2?1:e==1?.5:0})}
+const pct=tot.map(v=>Math.round(v/(N+1)*100));
+let g='';
+// bus
+g+=`<rect x="105" y="60" width="150" height="400" rx="34" fill="var(--card)" stroke="var(--fg)" stroke-width="2"/>`;
+g+=`<path d="M118 90 Q180 66 242 90" stroke="var(--fg)" fill="none" stroke-width="2"/>`;
+const L=st.sx<-.25&&st.sn.alt>0,Rr=st.sx>.25&&st.sn.alt>0;
+g+=`<rect x="102" y="150" width="5" height="220" rx="2" fill="${L?'#f2b84b':'var(--bd)'}"/><rect x="253" y="150" width="5" height="220" rx="2" fill="${Rr?'#f2b84b':'var(--bd)'}"/>`;
+g+=`<text x="272" y="262" style="fill:var(--mut);font-size:9px" transform="rotate(90 272 262)">sliding door</text>`;
+g+=`<circle cx="134" cy="88" r="8" fill="none" stroke="var(--fg)" stroke-width="2"/><rect x="120" y="105" width="28" height="30" rx="6" fill="var(--bd)"/><text x="134" y="124" style="fill:var(--mut);font-size:9px">driver</text>`;
+S.forEach((s,j)=>{const e=expo(s,st.sx,st.sy,st.sn.alt);g+=`<rect x="${s.x}" y="${s.y}" width="28" height="30" rx="6" fill="${col(e)}" stroke="var(--fg)" stroke-opacity=".4"/><text x="${s.x+14}" y="${s.y+14}">${s.id}</text><text x="${s.x+14}" y="${s.y+25}" style="font-size:8px;font-weight:400">${pct[j]}%</text>`});
+g+=`<text x="180" y="52" style="fill:var(--mut)">▲ FRONT (heading ${Math.round(st.h)}°)</text>`;
+if(st.sn.alt>0){const X=180+st.sx*165,Y=260-st.sy*235;
+g+=`<defs><marker id="a" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0 0L8 4L0 8z" fill="#e0a000"/></marker></defs><line x1="${X}" y1="${Y}" x2="${180+st.sx*60}" y2="${260-st.sy*80}" stroke="#e0a000" stroke-width="3" stroke-dasharray="6 4" marker-end="url(#a)"/><circle cx="${X}" cy="${Y}" r="14" fill="#ffc933" stroke="#e0a000" stroke-width="2"/>`;
+for(let k=0;k<8;k++){const a=k*Math.PI/4;g+=`<line x1="${X+Math.cos(a)*18}" y1="${Y+Math.sin(a)*18}" x2="${X+Math.cos(a)*24}" y2="${Y+Math.sin(a)*24}" stroke="#e0a000" stroke-width="2"/>`}}
+else g+=`<text x="180" y="262" style="font-size:14px">🌙 Sun is below the horizon</text>`;
+$('bus').innerHTML=g;
+$('info').innerHTML=`<b>${A.n} → ${B.n}</b> · ≈${Math.round(km)} km · ≈${(dur/36e5).toFixed(1)} h · Arrival ≈ ${fmt(t0+dur)}<br>At this point: sun azimuth ${Math.round(st.sn.az)}°, height ${Math.round(st.sn.alt)}°`;
+const idx=S.map((s,j)=>({id:s.id,p:pct[j]})).sort((a,b)=>a.p-b.p||a.id-b.id);
+$('best').innerHTML=day==0?'🌙 The whole trip is at night — no sun on any seat.':`✅ Least sun on the trip: seats <b>${idx.slice(0,3).map(o=>o.id+' ('+o.p+'%)').join(', ')}</b><br>⚠️ Most sun: seats <b>${idx.slice(-3).reverse().map(o=>o.id+' ('+o.p+'%)').join(', ')}</b>`}
+
+const d=new Date();$('date').value=new Date(Date.now()-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);
+['from','to','date','time','spd','prog'].forEach(i=>$(i).addEventListener('input',update));
+$('swap').onclick=()=>{const a=$('from').value;$('from').value=$('to').value;$('to').value=a;update()};
+update();
+</script></body></html>
